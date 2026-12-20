@@ -15,3 +15,20 @@ A minimal Anchor program that creates one SOL vault PDA per owner. Anyone can de
 anchor build
 anchor test
 ```
+
+## Verified test output
+
+```text
+Found a 'test' script in the Anchor.toml. Running it as a test suite!
+
+Running test suite: "/work/Anchor.toml"
+
+  vault
+    ✔ initializes the vault (53ms)
+    ✔ deposits SOL and updates the balance and total (56ms)
+    ✔ rejects a zero deposit with ZeroAmount
+    ✔ lets a second user deposit into someone else's vault
+
+
+  4 passing (138ms)
+```

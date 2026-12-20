@@ -18,3 +18,4 @@ wallet = "~/.config/solana/id.json"
 test = "npx ts-mocha -p ./tsconfig.json -t 1000000 \"tests/**/*.ts\""
 
 [hooks]
+pre_test = "mkdir -p ~/.config/solana && test -f ~/.config/solana/id.json || solana-keygen new --no-bip39-passphrase --silent --outfile ~/.config/solana/id.json"
