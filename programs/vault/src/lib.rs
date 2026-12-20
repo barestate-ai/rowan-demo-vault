@@ -32,7 +32,37 @@ pub mod vault {
         Ok(())
     }
 
-    // TODO: withdraw (owner only)
+    pub fn withdraw(ctx: Context<Withdraw>, amount: u64) -> Result<()> {
+        require!(amount > 0, VaultError::ZeroAmount);
+
+        let vault = &ctx.accounts.vault;
+        let owner = &ctx.accounts.owner;
+        require!(vault.owner == owner.key(), VaultError::Unauthorized);
+
+        // Keep the vault rent-exempt: a withdrawal must never drain it below
+        // the minimum balance required for its account data.
+        let rent = Rent::get()?;
+        let min_rent = rent.minimum_balance(vault.to_account_info().data_len());
+        let withdrawable = vault
+            .to_account_info()
+            .lamports()
+            .checked_sub(min_rent)
+            .ok_or(VaultError::InsufficientFunds)?;
+        require!(amount <= withdrawable, VaultError::InsufficientFunds);
+
+        let transfer_accounts = anchor_lang::system_program::Transfer {
+            from: vault.to_account_info(),
+            to: owner.to_account_info(),
+        };
+        let transfer_ctx = CpiContext::new_with_signer(
+            anchor_lang::system_program::ID,
+            transfer_accounts,
+            &[&[b"vault", vault.owner.as_ref(), &[vault.bump]][..]],
+        );
+        anchor_lang::system_program::transfer(transfer_ctx, amount)?;
+
+        Ok(())
+    }
 }
 
 #[derive(Accounts)]
@@ -63,6 +93,19 @@ pub struct Deposit<'info> {
     pub system_program: Program<'info, System>,
 }
 
+#[derive(Accounts)]
+pub struct Withdraw<'info> {
+    #[account(mut)]
+    pub owner: Signer<'info>,
+    #[account(
+        mut,
+        seeds = [b"vault", vault.owner.as_ref()],
+        bump = vault.bump
+    )]
+    pub vault: Account<'info, Vault>,
+    pub system_program: Program<'info, System>,
+}
+
 #[account]
 #[derive(InitSpace)]
 pub struct Vault {
@@ -73,8 +116,12 @@ pub struct Vault {
 
 #[error_code]
 pub enum VaultError {
-    #[msg("Deposit amount must be greater than zero")]
+    #[msg("Amount must be greater than zero")]
     ZeroAmount,
     #[msg("Total deposited overflowed")]
     Overflow,
+    #[msg("Only the vault owner can withdraw")]
+    Unauthorized,
+    #[msg("Insufficient funds in the vault")]
+    InsufficientFunds,
 }
