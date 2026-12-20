@@ -21,10 +21,7 @@ pub mod vault {
             from: ctx.accounts.payer.to_account_info(),
             to: ctx.accounts.vault.to_account_info(),
         };
-        let transfer_ctx = CpiContext::new(
-            ctx.accounts.system_program.to_account_info(),
-            transfer_accounts,
-        );
+        let transfer_ctx = CpiContext::new(anchor_lang::system_program::ID, transfer_accounts);
         anchor_lang::system_program::transfer(transfer_ctx, amount)?;
 
         let vault = &mut ctx.accounts.vault;

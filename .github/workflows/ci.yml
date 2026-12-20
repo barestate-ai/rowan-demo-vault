@@ -32,7 +32,7 @@ jobs:
 
       - name: Install Surfpool
         run: |
-          VERSION=v1.11.0 curl -sL https://run.surfpool.run/ | bash
+          curl -sL https://run.surfpool.run/ | VERSION=v1.11.0 bash
           echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - name: Install Node dependencies
